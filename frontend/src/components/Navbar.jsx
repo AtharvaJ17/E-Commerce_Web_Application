@@ -1,8 +1,5 @@
 import React, { useEffect, useState } from "react";
-import Home from "./Home";
 import axios from "axios";
-// import { json } from "react-router-dom";
-// import { BiSunFill, BiMoon } from "react-icons/bi";
 
 const Navbar = ({ onSelectCategory, onSearch }) => {
   const getInitialTheme = () => {
@@ -15,7 +12,6 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
   const [input, setInput] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [noResults, setNoResults] = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
 
   const API_BASE = import.meta.env.VITE_API_URL;
@@ -24,7 +20,7 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
     fetchData();
   }, []);
 
-  const fetchData = async (value) => {
+  const fetchData = async () => {
     try {
       const response = await axios.get(`${API_BASE}/api/products`);
       setSearchResults(response.data);
@@ -42,12 +38,11 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
 
       try {
         const response = await axios.get(
-          `${API_BASE}/api/product/search?keyword=${value}`
+          `${API_BASE}/api/product/search?keyword=${encodeURIComponent(value)}`
         );
 
         setSearchResults(response.data);
         setNoResults(response.data.length === 0);
-        console.log(response.data);
       } catch (error) {
         console.error("Error searching:", error);
         setSearchResults([]);
@@ -59,34 +54,6 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
       setNoResults(false);
     }
   };
-
-  // const handleChange = async (value) => {
-  //   setInput(value);
-  //   if (value.length >= 1) {
-  //     setShowSearchResults(true);
-  //     try {
-  //       let response;
-  //       if (!isNaN(value)) {
-  //         // Input is a number, search by ID
-  //         response = await axios.get(`${API_BASE}/api/products/search?id=${value}`);
-  //       } else {
-  //         // Input is not a number, search by keyword
-  //         response = await axios.get(`${API_BASE}/api/products/search?keyword=${value}`);
-  //       }
-
-  //       const results = response.data;
-  //       setSearchResults(results);
-  //       setNoResults(results.length === 0);
-  //       console.log(results);
-  //     } catch (error) {
-  //       console.error("Error searching:", error.response ? error.response.data : error.message);
-  //     }
-  //   } else {
-  //     setShowSearchResults(false);
-  //     setSearchResults([]);
-  //     setNoResults(false);
-  //   }
-  // };
 
   const handleCategorySelect = (category) => {
     setSelectedCategory(category);
@@ -115,127 +82,149 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
   ];
 
   return (
-    <>
-      <header>
-        <nav className="navbar navbar-expand-lg fixed-top">
-          <div className="container-fluid">
-            <div
-              className="collapse navbar-collapse"
-              id="navbarSupportedContent"
-            >
-              <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-                <li className="nav-item">
-                  <a
-                    className="nav-link active"
-                    aria-current="page"
-                    href="/"
-                  >
-                    Home
-                  </a>
-                </li>
+    <header>
+      <nav className="navbar navbar-expand-lg fixed-top">
+        <div className="container-fluid">
 
-                <li className="nav-item">
-                  <a className="nav-link" href="/add_product">
-                    Add Product
-                  </a>
-                </li>
+          {/* Mobile Hamburger Button */}
+          <button
+            className="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span className="navbar-toggler-icon"></span>
+          </button>
 
-                <li className="nav-item dropdown">
-                  <a
-                    className="nav-link dropdown-toggle"
-                    href="/"
-                    role="button"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                  >
-                    Categories
-                  </a>
+          {/* Navbar Content */}
+          <div
+            className="collapse navbar-collapse"
+            id="navbarSupportedContent"
+          >
+            <ul className="navbar-nav me-auto mb-2 mb-lg-0">
 
-                  <ul className="dropdown-menu">
-                    {categories.map((category) => (
-                      <li key={category}>
-                        <button
-                          className="dropdown-item"
-                          onClick={() => handleCategorySelect(category)}
-                        >
-                          {category}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
+              {/* Home */}
+              <li className="nav-item">
+                <a
+                  className="nav-link active"
+                  aria-current="page"
+                  href="/"
+                >
+                  Home
+                </a>
+              </li>
 
-                <li className="nav-item"></li>
-              </ul>
+              {/* Add Product */}
+              <li className="nav-item">
+                <a className="nav-link" href="/add_product">
+                  Add Product
+                </a>
+              </li>
 
-              <button
-                className="theme-btn"
-                onClick={() => toggleTheme()}
-              >
-                {theme === "dark-theme" ? (
-                  <i className="bi bi-moon-fill"></i>
-                ) : (
-                  <i className="bi bi-sun-fill"></i>
-                )}
-              </button>
-
-              <div className="d-flex align-items-center cart">
-                <a href="/cart" className="nav-link text-dark">
-                  <i
-                    className="bi bi-cart me-2"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                    }}
-                  >
-                    Cart
-                  </i>
+              {/* Categories */}
+              <li className="nav-item dropdown">
+                <a
+                  className="nav-link dropdown-toggle"
+                  href="/"
+                  role="button"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                >
+                  Categories
                 </a>
 
-                <input
-                  className="form-control me-2"
-                  type="search"
-                  placeholder="Search"
-                  aria-label="Search"
-                  value={input}
-                  onChange={(e) => handleChange(e.target.value)}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setSearchFocused(false)}
-                />
+                <ul className="dropdown-menu">
+                  {categories.map((category) => (
+                    <li key={category}>
+                      <button
+                        className="dropdown-item"
+                        onClick={() => handleCategorySelect(category)}
+                      >
+                        {category}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
 
-                {showSearchResults && (
-                  <ul className="list-group">
-                    {searchResults.length > 0 ? (
-                      searchResults.map((result) => (
-                        <li
-                          key={result.id}
-                          className="list-group-item"
+            </ul>
+
+            {/* Theme Toggle */}
+            <button
+              className="theme-btn"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark-theme" ? (
+                <i className="bi bi-moon-fill"></i>
+              ) : (
+                <i className="bi bi-sun-fill"></i>
+              )}
+            </button>
+
+            {/* Cart and Search */}
+            <div className="d-flex align-items-center cart">
+
+              <a href="/cart" className="nav-link">
+                <i className="bi bi-cart me-2">
+                  Cart
+                </i>
+              </a>
+
+              <input
+                className="form-control me-2"
+                type="search"
+                placeholder="Search"
+                aria-label="Search"
+                value={input}
+                onChange={(e) => handleChange(e.target.value)}
+                onFocus={() => {
+                  if (input.length > 0) {
+                    setShowSearchResults(true);
+                  }
+                }}
+                onBlur={() => {
+                  setTimeout(() => {
+                    setShowSearchResults(false);
+                  }, 200);
+                }}
+              />
+
+              {/* Search Results */}
+              {showSearchResults && (
+                <ul className="list-group">
+                  {searchResults.length > 0 ? (
+                    searchResults.map((result) => (
+                      <li
+                        key={result.id}
+                        className="list-group-item"
+                      >
+                        <a
+                          href={`/product/${result.id}`}
+                          className="search-result-link"
                         >
-                          <a
-                            href={`/product/${result.id}`}
-                            className="search-result-link"
-                          >
-                            <span>{result.name}</span>
-                          </a>
-                        </li>
-                      ))
-                    ) : (
-                      noResults && (
-                        <p className="no-results-message">
-                          No Prouduct with such Name
-                        </p>
-                      )
-                    )}
-                  </ul>
-                )}
+                          <span>{result.name}</span>
+                        </a>
+                      </li>
+                    ))
+                  ) : (
+                    noResults && (
+                      <p className="no-results-message">
+                        No Product with such Name
+                      </p>
+                    )
+                  )}
+                </ul>
+              )}
 
-                <div />
-              </div>
             </div>
           </div>
-        </nav>
-      </header>
-    </>
+        </div>
+      </nav>
+    </header>
   );
 };
 

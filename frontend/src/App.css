@@ -1179,3 +1179,40 @@ font-size: 14px;
   height: 1px;
   background: var(--hr_line_card)
 }
+.navbar {
+  z-index: 1030;
+}
+
+.navbar-toggler {
+  border: 1px solid var(--navbar_text) !important;
+}
+
+.navbar-toggler:focus {
+  box-shadow: none;
+}
+
+.navbar-toggler-icon {
+  filter: invert(0);
+}
+
+@media (max-width: 991px) {
+  .navbar-collapse {
+    background-color: var(--navbar_background);
+    padding: 15px;
+    margin-top: 10px;
+    border-radius: 8px;
+  }
+
+  .navbar-collapse .cart {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .navbar-collapse .cart input {
+    width: 100%;
+  }
+
+  .navbar-collapse .theme-btn {
+    margin-left: 0;
+  }
+}
