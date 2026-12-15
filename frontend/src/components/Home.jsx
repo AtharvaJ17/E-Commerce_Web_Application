@@ -1,232 +1,397 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, {
+  useContext,
+  useEffect,
+  useState
+} from "react";
+
 import { Link } from "react-router-dom";
+
 import axios from "axios";
+
 import AppContext from "../Context/Context";
+
 import unplugged from "../assets/unplugged.png";
 
+
 const Home = ({ selectedCategory }) => {
-  const { data, isError, addToCart, refreshData } = useContext(AppContext);
+
+  const {
+    data,
+    isError,
+    addToCart,
+    refreshData
+  } = useContext(AppContext);
+
+
   const [products, setProducts] = useState([]);
-  const [isDataFetched, setIsDataFetched] = useState(false);
 
   const API_BASE = import.meta.env.VITE_API_URL;
 
-  useEffect(() => {
-    if (!isDataFetched) {
-      refreshData();
-      setIsDataFetched(true);
-    }
-  }, [refreshData, isDataFetched]);
+
+  // Fetch products
 
   useEffect(() => {
-    if (data && data.length > 0) {
-      const fetchImagesAndUpdateProducts = async () => {
+
+    refreshData();
+
+  }, [refreshData]);
+
+
+  // Fetch product images
+
+  useEffect(() => {
+
+    let isMounted = true;
+
+    const fetchImagesAndUpdateProducts = async () => {
+
+      if (!data || data.length === 0) {
+
+        setProducts([]);
+
+        return;
+
+      }
+
+
+      try {
+
         const updatedProducts = await Promise.all(
+
           data.map(async (product) => {
+
             try {
+
               const response = await axios.get(
+
                 `${API_BASE}/api/product/${product.id}/image`,
-                { responseType: "blob" }
+
+                {
+                  responseType: "blob"
+                }
+
               );
 
-              const imageUrl = URL.createObjectURL(response.data);
 
-              return { ...product, imageUrl };
+              const imageUrl = URL.createObjectURL(
+                response.data
+              );
+
+
+              return {
+                ...product,
+                imageUrl
+              };
+
+
             } catch (error) {
+
               console.error(
                 "Error fetching image for product ID:",
                 product.id,
                 error
               );
 
+
               return {
                 ...product,
-                imageUrl: "placeholder-image-url",
+                imageUrl: null
               };
+
             }
+
           })
+
         );
 
-        setProducts(updatedProducts);
-      };
 
-      fetchImagesAndUpdateProducts();
-    }
-  }, [data]);
+        if (isMounted) {
+
+          setProducts(updatedProducts);
+
+        } else {
+
+          updatedProducts.forEach((product) => {
+
+            if (product.imageUrl) {
+              URL.revokeObjectURL(product.imageUrl);
+            }
+
+          });
+
+        }
+
+
+      } catch (error) {
+
+        console.error(
+          "Error updating products:",
+          error
+        );
+
+      }
+
+    };
+
+
+    fetchImagesAndUpdateProducts();
+
+
+    return () => {
+
+      isMounted = false;
+
+    };
+
+  }, [data, API_BASE]);
+
+
+  // Cleanup image URLs
+
+  useEffect(() => {
+
+    return () => {
+
+      products.forEach((product) => {
+
+        if (product.imageUrl) {
+
+          URL.revokeObjectURL(product.imageUrl);
+
+        }
+
+      });
+
+    };
+
+  }, [products]);
+
+
+  // Filter products by category
 
   const filteredProducts = selectedCategory
-    ? products.filter((product) => product.category === selectedCategory)
+
+    ? products.filter(
+        (product) =>
+          product.category === selectedCategory
+      )
+
     : products;
 
+
+  // Error handling
+
   if (isError) {
+
     return (
-      <h2 className="text-center" style={{ padding: "18rem" }}>
+
+      <div
+        className="text-center"
+        style={{
+          paddingTop: "150px"
+        }}
+      >
+
         <img
           src={unplugged}
           alt="Error"
-          style={{ width: "100px", height: "100px" }}
+          style={{
+            width: "100px",
+            height: "100px"
+          }}
         />
-      </h2>
+
+        <h2>
+          Unable to connect to server
+        </h2>
+
+      </div>
+
     );
+
   }
 
+
   return (
+
     <>
-      <div
-        className="grid"
-        style={{
-          marginTop: "64px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-          gap: "20px",
-          padding: "20px",
-        }}
-      >
+
+      <div className="grid">
+
+
         {filteredProducts.length === 0 ? (
+
           <h2
             className="text-center"
             style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
+              gridColumn: "1 / -1",
+              textAlign: "center",
+              padding: "30px"
             }}
           >
+
             No Products Available
+
           </h2>
+
         ) : (
+
+
           filteredProducts.map((product) => {
-            const { id, brand, name, price, stockQuantity, imageUrl } =
-              product;
+
+
+            const {
+              id,
+              brand,
+              name,
+              price,
+              stockQuantity,
+              imageUrl
+            } = product;
+
 
             const isAvailable = stockQuantity > 0;
 
-            const cardStyle = {
-              width: "18rem",
-              height: "12rem",
-              boxShadow: "rgba(0, 0, 0, 0.24) 0px 2px 3px",
-              backgroundColor: isAvailable ? "#fff" : "#ccc",
-            };
 
             return (
+
               <div
-                className="card mb-3"
-                style={{
-                  width: "250px",
-                  minHeight: "360px",
-                  boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-                  borderRadius: "10px",
-                  overflow: "hidden",
-                  backgroundColor: isAvailable ? "#fff" : "#ccc",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  alignItems: "stretch",
-                }}
+                className="home-product-card"
                 key={id}
               >
+
+
+                {/* PRODUCT IMAGE */}
+
                 <Link
                   to={`/product/${id}`}
-                  style={{ textDecoration: "none", color: "inherit" }}
+                  style={{
+                    textDecoration: "none",
+                    color: "inherit"
+                  }}
                 >
-                  <img
-                    src={imageUrl}
-                    alt={name}
-                    style={{
-                      width: "100%",
-                      height: "150px",
-                      objectFit: "cover",
-                      padding: "5px",
-                      margin: "0",
-                      borderRadius: "10px 10px 10px 10px",
-                    }}
-                  />
 
-                  <div
-                    className="card-body"
-                    style={{
-                      flexGrow: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      padding: "10px",
-                      gap: "8px",
-                    }}
-                  >
-                    <div>
-                      <h5
-                        className="card-title"
+                  <div className="product-image-container">
+
+                    {imageUrl ? (
+
+                      <img
+                        src={imageUrl}
+                        alt={name}
+                      />
+
+                    ) : (
+
+                      <span
                         style={{
-                          margin: "0 0 10px 0",
-                          fontSize: "1.2rem",
-                          display: "-webkit-box",
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                          lineHeight: "1.3",
-                          minHeight: "calc(1.3em * 2)",
+                          color: "#777",
+                          fontSize: "13px"
                         }}
                       >
+                        Image unavailable
+                      </span>
+
+                    )}
+
+                  </div>
+
+
+                  {/* PRODUCT DETAILS */}
+
+                  <div className="card-body">
+
+
+                    <div>
+
+                      <h5 className="card-title">
+
                         {name.toUpperCase()}
+
                       </h5>
 
-                      <i
-                        className="card-brand"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "0.8rem",
-                        }}
-                      >
+
+                      <i className="card-brand">
+
                         {"~ " + brand}
+
                       </i>
+
                     </div>
 
-                    <hr
-                      className="hr-line"
-                      style={{ margin: "10px 0" }}
-                    />
+
+                    <hr className="hr-line" />
+
+
+                    {/* PRICE */}
 
                     <div className="home-cart-price">
-                      <h5
-                        className="card-text"
-                        style={{
-                          fontWeight: "600",
-                          fontSize: "1.1rem",
-                          marginBottom: "5px",
-                        }}
-                      >
+
+                      <h5 className="card-text">
+
                         <i className="bi bi-currency-rupee"></i>
+
                         {price}
+
                       </h5>
+
                     </div>
 
-                    <button
-                      className="btn-hover color-9"
-                      style={{
-                        width: "100%",
-                        marginTop: "auto",
-                        flexShrink: 0,
-                      }}
-                      onClick={(e) => {
-                        e.preventDefault();
 
-                        if (!isAvailable) {
-                          alert("Out of stock");
-                          return;
-                        }
-
-                        addToCart(product);
-                      }}
-                    >
-                      {isAvailable ? "Add to Cart" : "Out of Stock"}
-                    </button>
                   </div>
+
                 </Link>
+
+
+                {/* ADD TO CART */}
+
+                <button
+
+                  className="btn-hover color-9"
+
+                  style={{
+                    width: "100%",
+                    margin: "auto 0 0",
+                    flexShrink: 0
+                  }}
+
+                  onClick={() => {
+
+                    if (!isAvailable) {
+
+                      alert("Out of stock");
+
+                      return;
+
+                    }
+
+                    addToCart(product);
+
+                  }}
+
+                >
+
+                  {isAvailable
+                    ? "Add to Cart"
+                    : "Out of Stock"}
+
+                </button>
+
+
               </div>
+
             );
+
           })
+
         )}
+
       </div>
+
     </>
+
   );
+
 };
+
 
 export default Home;
